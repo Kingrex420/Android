@@ -138,9 +138,7 @@ class AutoCompleteApi @Inject constructor(
                     removeDuplicates(navigationHistory, bookmarksAndFavorites) + searchHistory
                 }
 
-        return savedSitesObservable.zipWith(
-            getAutoCompleteSearchResults(query),
-        ) { bookmarksAndHistory, searchResults ->
+        return getAutoCompleteSearchResults(query).withLatestFrom(savedSitesObservable) { searchResults, bookmarksAndHistory ->
             val topHits = (searchResults + bookmarksAndHistory).filter {
                 when (it) {
                     is AutoCompleteHistorySearchSuggestion -> true
