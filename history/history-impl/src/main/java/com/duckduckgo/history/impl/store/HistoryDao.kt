@@ -54,4 +54,7 @@ interface HistoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertVisit(visit: VisitEntity)
+
+    @Query("DELETE FROM history_entries")
+    fun deleteAll()
 }

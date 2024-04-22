@@ -30,6 +30,8 @@ interface HistoryRepository {
         query: String?,
         isSerp: Boolean,
     )
+
+    suspend fun clearHistory()
 }
 
 class RealHistoryRepository(
@@ -55,6 +57,12 @@ class RealHistoryRepository(
             isSerp,
             LocalDateTime.now(),
         )
+        fetchAndCacheHistoryEntries()
+    }
+
+    override suspend fun clearHistory() {
+        cachedHistoryEntries = null
+        historyDao.deleteAll()
         fetchAndCacheHistoryEntries()
     }
     private fun fetchAndCacheHistoryEntries(): List<HistoryEntry> {
