@@ -17,6 +17,7 @@
 package com.duckduckgo.history.impl.store
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -31,7 +32,7 @@ interface HistoryDao {
     fun getHistoryEntriesWithVisits(): List<HistoryEntryWithVisits>
 
     @Transaction
-    fun updateOrInsertVisit(url: String, title: String, query: String?, isSerp: Boolean, date: LocalDateTime) {
+    suspend fun updateOrInsertVisit(url: String, title: String, query: String?, isSerp: Boolean, date: LocalDateTime) {
         val existingHistoryEntry = getHistoryEntryByUrl(url)
 
         if (existingHistoryEntry != null) {
@@ -50,11 +51,34 @@ interface HistoryDao {
     fun getHistoryEntryByUrl(url: String): HistoryEntryEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertHistoryEntry(historyEntry: HistoryEntryEntity): Long
+    suspend fun insertHistoryEntry(historyEntry: HistoryEntryEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertVisit(visit: VisitEntity)
+    suspend fun insertVisit(visit: VisitEntity)
 
     @Query("DELETE FROM history_entries")
-    fun deleteAll()
+    suspend fun deleteAll()
+
+    @Delete
+    suspend fun delete(entryEntity: HistoryEntryEntity)
+
+    @Delete
+    suspend fun delete(entities: List<HistoryEntryEntity>)
+
+    @Query("DELETE FROM visits_list WHERE timestamp < :timestamp")
+    suspend fun deleteOldVisitsByTimestamp(timestamp: String)
+
+    @Query(
+        "SELECT * FROM history_entries WHERE id NOT IN (SELECT DISTINCT historyEntryId FROM visits_list) OR id IN (SELECT historyEntryId FROM visits_list WHERE timestamp < :timestamp)",
+    )
+    suspend fun getEntriesWithNoVisitsOrOlderThanTimestamp(timestamp: String): List<HistoryEntryWithVisits>
+
+    @Transaction
+    suspend fun deleteEntriesOlderThan(dateTime: LocalDateTime) {
+        val timestamp = DatabaseDateFormatter.timestamp(dateTime)
+
+        deleteOldVisitsByTimestamp(timestamp)
+
+        delete(getEntriesWithNoVisitsOrOlderThanTimestamp(timestamp).map { it.historyEntry })
+    }
 }

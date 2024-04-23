@@ -24,7 +24,7 @@ import java.time.LocalDateTime
 interface HistoryRepository {
     fun getHistoryObservable(): Single<List<HistoryEntry>>
 
-    fun saveToHistory(
+    suspend fun saveToHistory(
         url: String,
         title: String?,
         query: String?,
@@ -32,6 +32,7 @@ interface HistoryRepository {
     )
 
     suspend fun clearHistory()
+    suspend fun clearEntriesOlderThan(minusDays: LocalDateTime)
 }
 
 class RealHistoryRepository(
@@ -44,7 +45,7 @@ class RealHistoryRepository(
         return Single.just(cachedHistoryEntries ?: fetchAndCacheHistoryEntries())
     }
 
-    override fun saveToHistory(
+    override suspend fun saveToHistory(
         url: String,
         title: String?,
         query: String?,
@@ -63,6 +64,12 @@ class RealHistoryRepository(
     override suspend fun clearHistory() {
         cachedHistoryEntries = null
         historyDao.deleteAll()
+        fetchAndCacheHistoryEntries()
+    }
+
+    override suspend fun clearEntriesOlderThan(minusDays: LocalDateTime) {
+        cachedHistoryEntries = null
+        historyDao.deleteEntriesOlderThan(minusDays)
         fetchAndCacheHistoryEntries()
     }
     private fun fetchAndCacheHistoryEntries(): List<HistoryEntry> {
